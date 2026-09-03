@@ -63,7 +63,7 @@ public class PSMClient : IPositionedPipelineElement<IDeviceReport>, IDisposable
         Instance = this;
         _active = true;
         if (_connection != null)
-            _connection.Start();
+            _connection.Reinit();
         else
             _connection = new Connection();
         _proximityTimer = new Timer(ProximityTimerInterval);
@@ -74,7 +74,7 @@ public class PSMClient : IPositionedPipelineElement<IDeviceReport>, IDisposable
         Log.Write(nameof(PSMClient), $"Client disabled.");
         _active = false;
         _proximity = false;
-        _connection?.Destroy();
+        _connection?.Dispose();
     }
     
     public void Consume(IDeviceReport value)

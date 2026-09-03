@@ -5,7 +5,7 @@ using OpenTabletDriver.Plugin;
 
 namespace PSM.OTD;
 
-public class Connection
+public class Connection : IDisposable
 {
     private bool Active { get; set; }
     public bool Connected => Active && Client.Connected;
@@ -88,7 +88,7 @@ public class Connection
         {
             // ignored
         }
-        Terminate();
+        TerminateConnection();
         Log.Write(LogGroup, "Disconnected from the PSM server.");
     }
 
@@ -113,28 +113,29 @@ public class Connection
         {
             Log.Exception(e);
             Log.Write(LogGroup, "Packet write failed!");
-            Terminate();
+            TerminateConnection();
             // ignored
         }
     }
     
-    public void Start()
+    public void Reinit()
     {
-        Active = true;
         Client.Close();
-        Log.Write(LogGroup, "Connection terminated.");
+        Active = true;
     }
     
-    public void Terminate()
+    public void TerminateConnection()
     {
         Client.Close();
-        Log.Write(LogGroup, "Connection terminated.");
+		if (Active)
+			Log.Write(LogGroup, "Connection terminated.");
     }
 
-	public void Destroy()
-	{
+    public void Dispose()
+    {
+		TerminateConnection();
 		Active = false;
-	}
+    }
 
     private const string LogGroup = "PSMConnection";
 }
