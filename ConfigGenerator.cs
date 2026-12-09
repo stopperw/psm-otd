@@ -68,21 +68,21 @@ public static class ConfigGenerator
         ""orientation"": [
             {{
                 ""min"": 0,
-                ""max"": 65535,
-                ""units"": 0,
-                ""resolution"": 65536000
+                ""max"": 3600,
+                ""units"": 3,
+                ""resolution"": 235929600
             }},
             {{
                 ""min"": 0,
-                ""max"": 65535,
-                ""units"": 0,
-                ""resolution"": 65536000
+                ""max"": 900,
+                ""units"": 3,
+                ""resolution"": 235929600
             }},
             {{
                 ""min"": 0,
-                ""max"": 65535,
-                ""units"": 0,
-                ""resolution"": 65536000
+                ""max"": 3600,
+                ""units"": 3,
+                ""resolution"": 235929600
             }}
         ],
         ""rotation"": [

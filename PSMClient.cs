@@ -43,6 +43,19 @@ public class PSMClient : IPositionedPipelineElement<IDeviceReport>, IDisposable
     [DefaultPropertyValue(false)]
     public bool DisableAutomaticProximity { get; set; } = false;
 
+    [BooleanProperty(
+        "Invert tilt X",
+        "Flip the left/right direction of pen tilt if brush direction is mirrored horizontally"
+    )]
+    [DefaultPropertyValue(false)]
+    public bool InvertTiltX { get; set; } = false;
+    [BooleanProperty(
+        "Invert tilt Y",
+        "Flip the up/down direction of pen tilt if brush direction is mirrored vertically"
+    )]
+    [DefaultPropertyValue(false)]
+    public bool InvertTiltY { get; set; } = false;
+
     private Timer _proximityTimer;
     private Timer ProximityTimer
     {
@@ -151,18 +164,54 @@ public class PSMClient : IPositionedPipelineElement<IDeviceReport>, IDisposable
 				return;
 			}
             
+            int azimuth = 0;
+            int altitude = 900; // pen perpendicular to the tablet unless tilt is reported
+            if (value is ITiltReport tiltReport)
+            {
+                (azimuth, altitude) = TiltToWintab(
+                    InvertTiltX ? -tiltReport.Tilt.X : tiltReport.Tilt.X,
+                    InvertTiltY ? -tiltReport.Tilt.Y : tiltReport.Tilt.Y
+                );
+            }
+
             _connection.SendPacket(new C2SPackets.TabletEvent
             {
                 Buttons = buttons,
                 X = (int)(x * 1000),
                 Y = (int)(y * 1000),
                 NormalPressure = normalPressure,
+                Azimuth = azimuth,
+                Altitude = altitude,
+                Twist = 0,
             });
 
             ProximityTimer = new Timer(ProximityTimerInterval);
         }
 
         Emit?.Invoke(value);
+    }
+
+    /// <summary>
+    /// Converts X/Y tilt angles (degrees from vertical along each axis, as reported by OTD)
+    /// to Wintab azimuth/altitude in tenths of a degree.
+    /// Same convention as Qt's Wintab backend, inverted:
+    /// tiltX = atan(sin(az)/tan(alt)), tiltY = -atan(cos(az)/tan(alt)).
+    /// </summary>
+    public static (int azimuth, int altitude) TiltToWintab(float tiltXDeg, float tiltYDeg)
+    {
+        double tx = Math.Tan(tiltXDeg * Math.PI / 180.0);
+        double ty = Math.Tan(tiltYDeg * Math.PI / 180.0);
+        double mag = Math.Sqrt(tx * tx + ty * ty);
+        if (double.IsNaN(mag) || mag < 1e-9)
+            return (0, 900);
+
+        double azimuthDeg = Math.Atan2(tx, -ty) * 180.0 / Math.PI;
+        if (azimuthDeg < 0) azimuthDeg += 360.0;
+        double altitudeDeg = Math.Atan(1.0 / mag) * 180.0 / Math.PI;
+
+        int az = (int)Math.Round(azimuthDeg * 10.0) % 3600;
+        int alt = Math.Clamp((int)Math.Round(altitudeDeg * 10.0), 0, 900);
+        return (az, alt);
     }
 
     private void UpdateProximity(bool value)

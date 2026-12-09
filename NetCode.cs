@@ -29,6 +29,12 @@ public static class C2SPackets
         [JsonPropertyName("z")] public int Z { get; set; }
         [JsonPropertyName("normal_pressure")] public int NormalPressure { get; set; }
         [JsonPropertyName("tangential_pressure")] public int TangentialPressure { get; set; }
+        /// <summary>Wintab azimuth, tenths of a degree (0..3600).</summary>
+        [JsonPropertyName("azimuth")] public int Azimuth { get; set; }
+        /// <summary>Wintab altitude, tenths of a degree (0..900, 900 = pen perpendicular to tablet).</summary>
+        [JsonPropertyName("altitude")] public int Altitude { get; set; }
+        /// <summary>Wintab twist, tenths of a degree (0..3600).</summary>
+        [JsonPropertyName("twist")] public int Twist { get; set; }
     }
     
     public class Proximity : IPacket
